@@ -1,0 +1,10 @@
+# Blank issues stay available: these defaults also apply to the organization's private repositories
+# that have no templates of their own, and their teams open issues without a form.
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/kyros-software/.github/blob/main/SECURITY.md
+    about: Privately, never in a public issue.
+  - name: Other questions
+    url: https://github.com/kyros-software/.github/blob/main/SUPPORT.md
+    about: Where to ask what is not a bug or a feature request.

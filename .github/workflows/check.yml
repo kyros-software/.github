@@ -1,0 +1,22 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # The publication check on this repository itself, its self-test, and the shell lint.
+  publication:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: self-test
+        run: bash publication-check/check.sh --self-test
+      - uses: ./publication-check
+        with:
+          history: "true"
+          private-patterns: ${{ secrets.PUBLICATION_CHECK_PRIVATE_PATTERNS }}
+      - name: shellcheck
+        run: shellcheck -S warning publication-check/check.sh scripts/*.sh

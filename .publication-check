@@ -1,0 +1,2 @@
+# The check and its documentation describe the rules with examples of what they catch.
+ignore-path publication-check/**

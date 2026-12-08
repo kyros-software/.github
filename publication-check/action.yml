@@ -1,0 +1,21 @@
+name: Kyros publication check
+description: Fails if the repository would publish something internal to Kyros (paths, tracker references, internal folders, credential files, private patterns).
+inputs:
+  history:
+    description: Also check every commit (added lines, messages, file names). Needs a full clone (fetch-depth 0).
+    default: "false"
+  private-patterns:
+    description: Private patterns, one extended regex per line. Pass a secret; its matches are never printed.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: publication check
+      shell: bash
+      env:
+        PUBLICATION_CHECK_PRIVATE_PATTERNS: ${{ inputs.private-patterns }}
+        HISTORY: ${{ inputs.history }}
+      run: |
+        args=()
+        [ "$HISTORY" = "true" ] && args+=(--history)
+        "$GITHUB_ACTION_PATH/check.sh" "${args[@]}" "$GITHUB_WORKSPACE"

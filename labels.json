@@ -1,0 +1,15 @@
+[
+  { "name": "bug", "color": "d73a4a", "description": "Something does not work as it should" },
+  { "name": "feature", "color": "0e8a16", "description": "Something new the project should do" },
+  { "name": "docs", "color": "0075ca", "description": "Documentation only" },
+  { "name": "question", "color": "d876e3", "description": "A question, not yet a bug or a feature" },
+  { "name": "security", "color": "b60205", "description": "Hardening that is not a vulnerability; vulnerabilities go through SECURITY.md" },
+  { "name": "needs-triage", "color": "fbca04", "description": "New: a maintainer has not looked at it yet" },
+  { "name": "needs-info", "color": "fef2c0", "description": "Waiting for the reporter; closed after 30 days without an answer" },
+  { "name": "accepted", "color": "0e8a16", "description": "We want it: a pull request is welcome" },
+  { "name": "blocked", "color": "5319e7", "description": "Waiting on something outside this issue" },
+  { "name": "good first issue", "color": "7057ff", "description": "Small and well described: a good place to start" },
+  { "name": "help wanted", "color": "008672", "description": "Accepted, and nobody on the team is on it" },
+  { "name": "duplicate", "color": "cfd3d7", "description": "Already reported elsewhere" },
+  { "name": "wontfix", "color": "ffffff", "description": "Out of scope; the issue says why" }
+]
