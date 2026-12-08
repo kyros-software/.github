@@ -9,7 +9,7 @@ In every tracked text file (`git grep`, so ignored files never count):
 
 | Rule | Fires on |
 |---|---|
-| `home-path` | a home directory with a real user name, such as `/Users/alice/`. Placeholders (`/Users/you/`, `/home/runner/`, `/home/<user>/`) and URL paths (`example.edu/home/x/`) pass |
+| `home-path` | a home directory with a real user name, such as `/Users/alice/`, or the same home as Claude Code encodes it in its project folders (`-Users-alice-dev`). Placeholders (`/Users/you/`, `/home/runner/`, `/home/<user>/`) and URL paths (`example.edu/home/x/`) pass |
 | `tracker-ref` | a reference to the internal work tracker: `T` followed by 3 or 4 digits, such as `T327` or `T327#4` |
 | `provenance-mark` | the provenance marks of the internal docs: `[medido]`, `[doctrina]`, `[hipotesis]` |
 | `private-key` | a `-----BEGIN ... PRIVATE KEY-----` block |

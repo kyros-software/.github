@@ -39,6 +39,8 @@ content_rules() {
   # A home directory with a real user name in it. Placeholders are fine, and so is a URL path
   # (example.edu/home/x/): the directory cannot follow a letter or a digit.
   printf '%s\t%s\n' home-path '(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+/'
+  # The same home as Claude Code encodes it in its project folders (~/.claude/projects/-Users-alice-dev).
+  printf '%s\t%s\n' home-path '(^|[^A-Za-z0-9._-])-(Users|home)-[A-Za-z0-9._]+([-/"]|$)'
   # A reference to an item of the internal work tracker: T followed by 3-4 digits.
   printf '%s\t%s\n' tracker-ref '(^|[^A-Za-z0-9_])T[0-9]{3,4}(#[0-9]+)?([^A-Za-z0-9_]|$)'
   # The provenance marks of the internal documentation.
@@ -50,7 +52,7 @@ deny_rules() { # the deny lines of .publication-check, as content rules (BSD sed
   config_lines deny | while IFS= read -r r; do [ -n "$r" ] && printf 'deny\t%s\n' "$r"; done
 }
 # Placeholders that the home-path rule lets through.
-home_placeholder='/(Users|home)/(you|user|username|me|runner|example|<[^>]*>|\$USER|\$\{USER\})/'
+home_placeholder='[/-](Users|home)[/-](you|user|username|me|runner|example|<[^>]*>|\$USER|\$\{USER\})([/"-]|$)'
 
 # Path rules: name and extended regex, applied to the paths of tracked files.
 path_rules() {
@@ -195,11 +197,11 @@ self_test() {
   me="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   tmp="$(mktemp -d)"; SELF_TEST_TMP="$tmp"; trap '/bin/rm -rf "$SELF_TEST_TMP"' EXIT
   git -C "$tmp" init -q -b main && git -C "$tmp" config user.email t@example.com && git -C "$tmp" config user.name t
-  printf 'see /Users/alice/dev/x\nfixed in T327#4\nit was [medido] today\nopen file:///home/bob/x\nsecret: CLIENTE-SECRETO\n' > "$tmp/notes.md"
+  printf 'see /Users/alice/dev/x\nfixed in T327#4\nit was [medido] today\nopen file:///home/bob/x\nstore in ~/.claude/projects/-Users-carol/x\nsecret: CLIENTE-SECRETO\n' > "$tmp/notes.md"
   printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----' > "$tmp/key.txt"
   printf 'x\n' > "$tmp/.env"; printf 'x\n' > "$tmp/server.pem"; printf 'x\n' > "$tmp/.env.example"
   mkdir -p "$tmp/diseno" "$tmp/fixtures"; printf 'x\n' > "$tmp/diseno/a.md"
-  printf 'cd /Users/you/project and /home/runner/work\nT100 in a fixture\nsee https://example.edu/home/prof/notes\n' > "$tmp/ok.md"
+  printf 'cd /Users/you/project and /home/runner/work\nT100 in a fixture\nsee https://example.edu/home/prof/notes\nflag --users-file and ~/.claude/projects/-Users-you-x\n' > "$tmp/ok.md"
   printf 'T200\n' > "$tmp/fixtures/data.txt"
   printf 'ignore-path fixtures/**\nignore-line T100 in a fixture\ndeny FORBIDDEN-WORD\n' > "$tmp/.publication-check"
   printf 'FORBIDDEN-WORD\n' > "$tmp/deny.txt"
@@ -210,9 +212,10 @@ self_test() {
   refuse() { if printf '%s\n' "$out" | grep -qE -- "$1"; then echo "FAIL  $2"; fails=$((fails + 1)); else echo "ok    $2"; fi; }
   expect '^home-path +notes.md:1' 'home-path fires on a real user name'
   expect '^home-path +notes.md:4' 'home-path fires on file:///home/<name>/'
+  expect '^home-path +notes.md:5' 'home-path fires on a Claude Code project folder (-Users-<name>)'
   expect '^tracker-ref +notes.md:2' 'tracker-ref fires'
   expect '^provenance-mark +notes.md:3' 'provenance-mark fires'
-  expect '^private +notes.md:5 +\(match not shown\)' 'private pattern fires, case-insensitive, without printing it'
+  expect '^private +notes.md:6 +\(match not shown\)' 'private pattern fires, case-insensitive, without printing it'
   refuse 'CLIENTE-SECRETO' 'the private match is never printed'
   expect '^private-key +key.txt:1' 'private-key fires'
   expect '^credential-file +\.env ' 'credential-file fires on .env'
