@@ -1,2 +1,4 @@
 # The check and its documentation describe the rules with examples of what they catch.
 ignore-path publication-check/**
+# The commit that taught home-path about a name with no slash after it quotes an example of one.
+ignore-line ^- home-path also fires on "/Users/alice" with nothing after the name
