@@ -36,9 +36,10 @@ done
 
 # Content rules: name and extended regex, applied to every tracked text file.
 content_rules() {
-  # A home directory with a real user name in it. Placeholders are fine, and so is a URL path
+  # A home directory with a real user name in it, with or without a slash after the name
+  # ("/Users/alice" in a string is a home too). Placeholders are fine, and so is a URL path
   # (example.edu/home/x/): the directory cannot follow a letter or a digit.
-  printf '%s\t%s\n' home-path '(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+/'
+  printf '%s\t%s\n' home-path '(^|[^A-Za-z0-9._-])/(Users|home)/[A-Za-z0-9._-]+([^A-Za-z0-9._-]|$)'
   # The same home as Claude Code encodes it in its project folders (~/.claude/projects/-Users-alice-dev).
   printf '%s\t%s\n' home-path '(^|[^A-Za-z0-9._-])-(Users|home)-[A-Za-z0-9._]+([-/"]|$)'
   # A reference to an item of the internal work tracker: T followed by 3-4 digits.
@@ -51,8 +52,8 @@ content_rules() {
 deny_rules() { # the deny lines of .publication-check, as content rules (BSD sed has no \t)
   config_lines deny | while IFS= read -r r; do [ -n "$r" ] && printf 'deny\t%s\n' "$r"; done
 }
-# Placeholders that the home-path rule lets through.
-home_placeholder='[/-](Users|home)[/-](you|user|username|me|runner|example|<[^>]*>|\$USER|\$\{USER\})([/"-]|$)'
+# Placeholders that the home-path rule lets through, and the shared folders that are nobody's home.
+home_placeholder='[/-](Users|home)[/-](you|user|username|me|runner|example|Shared|linuxbrew|<[^>]*>|\$USER|\$\{USER\})([^A-Za-z0-9._]|$)'
 
 # Path rules: name and extended regex, applied to the paths of tracked files.
 path_rules() {
@@ -124,7 +125,9 @@ EOF
   done
   private_patterns | while IFS= read -r rx; do
     git grep -n -I -i -E -e "$rx" -- "${specs[@]}" 2>/dev/null | while IFS= read -r hit; do
-      file="${hit%%:*}"; rest="${hit#*:}"; line="${rest%%:*}"
+      file="${hit%%:*}"; rest="${hit#*:}"; line="${rest%%:*}"; text="${rest#*:}"
+      # ignore-line applies here too, as it does in --history.
+      ignored_line "$text" && continue
       echo "F	private	$file	$line	(match not shown)"
     done
   done
@@ -197,11 +200,11 @@ self_test() {
   me="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
   tmp="$(mktemp -d)"; SELF_TEST_TMP="$tmp"; trap '/bin/rm -rf "$SELF_TEST_TMP"' EXIT
   git -C "$tmp" init -q -b main && git -C "$tmp" config user.email t@example.com && git -C "$tmp" config user.name t
-  printf 'see /Users/alice/dev/x\nfixed in T327#4\nit was [medido] today\nopen file:///home/bob/x\nstore in ~/.claude/projects/-Users-carol/x\nsecret: CLIENTE-SECRETO\n' > "$tmp/notes.md"
+  printf 'see /Users/alice/dev/x\nfixed in T327#4\nit was [medido] today\nopen file:///home/bob/x\nstore in ~/.claude/projects/-Users-carol/x\nsecret: CLIENTE-SECRETO\nlet home = "/Users/dave"\n' > "$tmp/notes.md"
   printf '%s\n' '-----BEGIN OPENSSH PRIVATE KEY-----' > "$tmp/key.txt"
   printf 'x\n' > "$tmp/.env"; printf 'x\n' > "$tmp/server.pem"; printf 'x\n' > "$tmp/.env.example"
   mkdir -p "$tmp/diseno" "$tmp/fixtures"; printf 'x\n' > "$tmp/diseno/a.md"
-  printf 'cd /Users/you/project and /home/runner/work\nT100 in a fixture\nsee https://example.edu/home/prof/notes\nflag --users-file and ~/.claude/projects/-Users-you-x\n' > "$tmp/ok.md"
+  printf 'cd /Users/you/project and /home/runner/work\nT100 in a fixture\nsee https://example.edu/home/prof/notes\nflag --users-file and ~/.claude/projects/-Users-you-x\nhome("/Users/you") and /Users/Shared\ncliente-secreto, T100 in a fixture\n' > "$tmp/ok.md"
   printf 'T200\n' > "$tmp/fixtures/data.txt"
   printf 'ignore-path fixtures/**\nignore-line T100 in a fixture\ndeny FORBIDDEN-WORD\n' > "$tmp/.publication-check"
   printf 'FORBIDDEN-WORD\n' > "$tmp/deny.txt"
@@ -213,6 +216,7 @@ self_test() {
   expect '^home-path +notes.md:1' 'home-path fires on a real user name'
   expect '^home-path +notes.md:4' 'home-path fires on file:///home/<name>/'
   expect '^home-path +notes.md:5' 'home-path fires on a Claude Code project folder (-Users-<name>)'
+  expect '^home-path +notes.md:7' 'home-path fires on a home with no slash after the name'
   expect '^tracker-ref +notes.md:2' 'tracker-ref fires'
   expect '^provenance-mark +notes.md:3' 'provenance-mark fires'
   expect '^private +notes.md:6 +\(match not shown\)' 'private pattern fires, case-insensitive, without printing it'
@@ -223,7 +227,7 @@ self_test() {
   refuse 'env\.example' '.env.example is allowed'
   expect '^internal-folder +diseno/a.md' 'internal-folder fires'
   expect '^deny +deny.txt:1' 'deny from .publication-check fires'
-  refuse 'ok\.md' 'placeholders, URL paths and ignore-line are let through'
+  refuse 'ok\.md' 'placeholders, URL paths and ignore-line (private patterns too) are let through'
   refuse 'fixtures/' 'ignore-path is skipped'
   expect '[0-9]+ finding' 'exits with findings'
   out="$("$me" --history "$tmp" 2>&1)"
