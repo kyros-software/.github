@@ -15,3 +15,4 @@ And for maintainers:
 - [labels.json](labels.json) and [scripts/sync-labels.sh](scripts/sync-labels.sh): the same labels
   in every repository (GitHub does not inherit them).
 - [publication-check](publication-check): fails if a repository would publish something internal.
+- [assets](assets): images for the READMEs, kept here so that installing a plugin doesn't download them.
